@@ -9,14 +9,17 @@ const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
 
-function harness({ idle = false, username = 'trylaunchai', response, timeout = false } = {}) {
+function harness({ idle = false, username = 'trylaunchai', response, timeout = false, pro = false, eligibilityError = null } = {}) {
   let handler;
   const calls = [];
   const network = [];
   const database = { rpc: async (name, args) => {
     calls.push({ name, args });
+    if (name === 'launch_x_pro_eligible') return { data: pro, error: eligibilityError };
     return { data: name === 'claim_launch_x_post' ? idle ? null : { product_id: 'product', attempt_id: 'attempt' } : true, error: null };
-  } };
+  }, from: () => ({ select() { return this; }, eq() { return this; },
+    maybeSingle: async () => ({ data: { id: 'product', name: 'App', slug: 'app', status: 'launched' }, error: null }),
+  }) };
   const context = vm.createContext({
     exports: {}, crypto, TextEncoder, Response, Request, AbortSignal, btoa, Uint8Array,
     console: { log() {}, error() {} },
@@ -30,9 +33,9 @@ function harness({ idle = false, username = 'trylaunchai', response, timeout = f
     },
   });
   vm.runInContext(compiled, context);
-  return { calls, network, context, invoke: (authorized = true) => handler(new Request('https://launch.test/queue', {
+  return { calls, network, context, invoke: (authorized = true, body = { action: 'process_queue' }) => handler(new Request('https://launch.test/queue', {
     method: 'POST', headers: { ...(authorized ? { Authorization: 'Bearer server-secret' } : {}), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action: 'process_queue' }),
+    body: JSON.stringify(body),
   })) };
 }
 
@@ -88,6 +91,49 @@ test('post text stays conservatively below X limits and preserves the app URL', 
   assert.ok(weight + 2 + 23 <= 280);
 });
 
+test('free products cannot be posted directly, including force requests', async () => {
+  for (const force of [false, true]) {
+    const app = harness();
+    const result = await (await app.invoke(true, { productId: 'product', force })).json();
+    assert.equal(result.message, 'Product has no Pro launch, skipping');
+    assert.equal(app.calls.some(call => call.name === 'launch_x_pro_eligible'), true);
+    assert.equal(app.network.length, 0);
+  }
+});
+
+test('eligibility lookup failures fail closed before calling X', async () => {
+  const app = harness({ eligibilityError: new Error('Database unavailable') });
+  assert.ok((await app.invoke(true, { productId: 'product' })).status >= 400);
+  assert.equal(app.network.length, 0);
+});
+
+test('explicit missing-Pro responses skip a queued job instead of requiring a retry', async () => {
+  const app = harness({ response: Response.json({ message: 'Product has no Pro launch, skipping' }) });
+  await app.invoke();
+  assert.equal(app.calls.at(-1).args.p_status, 'skipped');
+});
+
+test('credit rejections remain queued; ambiguous responses are not retried', async () => {
+  const app = harness({ response: Response.json({ detail: 'X API error [402]: credits depleted' }, { status: 502 }) });
+  assert.equal((await (await app.invoke()).json()).reason, 'x_credits_required');
+  assert.equal(app.calls.at(-1).args.p_status, 'queued');
+});
+
+test('Pro eligibility and one-day pacing are enforced in the database', async () => {
+  const sql = await readFile(new URL('../supabase/migrations/20261201092142_launch_x_pro_only_daily.sql', import.meta.url), 'utf8');
+  assert.match(sql, /o\.plan in \('skip', 'grow'\)/);
+  assert.match(sql, /p\.status = 'launched'/);
+  assert.match(sql, /after insert or update of plan, product_id on public\.orders/i);
+  assert.match(sql, /next_post_at = now\(\) \+ interval '1 day'/);
+  assert.match(sql, /for update skip locked/i);
+  assert.match(sql, /q\.x_post_id is null/);
+  assert.match(sql, /q\.last_error like 'X API error \[402\]:%'/);
+  assert.match(sql, /where launch_x_post_queue\.status = 'skipped'/);
+  assert.match(sql, /set enabled = false/);
+  assert.match(sql, /from public, anon, authenticated/);
+  assert.doesNotMatch(sql, /grant execute[^;]+to (?:anon|authenticated|public)/i);
+});
+
 test('queue is future-only, service-only, paced and never reclaims uncertain posts', async () => {
   const sql = await readFile(new URL('../supabase/migrations/20261031021830_launch_x_announcements_queue.sql', import.meta.url), 'utf8');
   assert.match(sql, /interval '15 minutes'/);
@@ -101,3 +147,4 @@ test('queue is future-only, service-only, paced and never reclaims uncertain pos
   assert.match(scheduler, /action: 'process_queue'/);
   assert.match(scheduler, /headers: \{ 'x-cron-secret': Deno.env.get\('CRON_SECRET'\)/);
 });
+
