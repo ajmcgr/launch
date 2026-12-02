@@ -120,7 +120,7 @@ test('credit rejections remain queued; ambiguous responses are not retried', asy
 });
 
 test('Pro eligibility and one-day pacing are enforced in the database', async () => {
-  const sql = await readFile(new URL('../supabase/migrations/20261201092142_launch_x_pro_only_daily.sql', import.meta.url), 'utf8');
+  const sql = await readFile(new URL('../supabase/migrations/20261202021655_launch_x_pro_only_daily.sql', import.meta.url), 'utf8');
   assert.match(sql, /o\.plan in \('skip', 'grow'\)/);
   assert.match(sql, /p\.status = 'launched'/);
   assert.match(sql, /after insert or update of plan, product_id on public\.orders/i);
