@@ -175,14 +175,15 @@ async function processQueue(supabase: any) {
       await finish('posted');
       return { claimed: true, posted: false, reason: 'already_posted' };
     }
-    if (response.ok && result.message === 'Product not launched, skipping') {
+    if (response.ok && (result.message === 'Product not launched, skipping' || result.message === 'Product has no Pro launch, skipping')) {
       await finish('skipped');
       return { claimed: true, posted: false, reason: 'not_launched' };
     }
     const message = String(result.detail || result.error || 'Uncertain X response').slice(0, 500);
     const rateLimited = response.status === 502 && /X API error \[429\]/.test(message);
-    await finish(rateLimited ? 'queued' : 'review', null, message);
-    return { claimed: true, posted: false, reason: rateLimited ? 'rate_limited' : 'review_required' };
+    const creditsRequired = response.status === 502 && /X API error \[402\]/.test(message);
+    await finish(rateLimited || creditsRequired ? 'queued' : 'review', null, message);
+    return { claimed: true, posted: false, reason: creditsRequired ? 'x_credits_required' : rateLimited ? 'rate_limited' : 'review_required' };
   } catch (error) {
     await finish(requestStarted ? 'review' : 'queued', null, error instanceof Error ? error.message : 'Announcement failed');
     return { claimed: true, posted: false, reason: requestStarted ? 'review_required' : 'connection_failed' };
@@ -376,6 +377,14 @@ Deno.serve(async (req) => {
       );
     }
 
+    const { data: hasProLaunch, error: eligibilityError } = await supabase.rpc('launch_x_pro_eligible', {
+      p_product_id: product.id,
+    });
+    if (eligibilityError) throw eligibilityError;
+    if (!hasProLaunch) {
+      return Response.json({ message: 'Product has no Pro launch, skipping', productId: product.id });
+    }
+
     // Dedupe: never tweet the same product twice
     if (!force) {
       const { data: alreadyPosted } = await supabase
@@ -410,7 +419,7 @@ Deno.serve(async (req) => {
     const mentionLine = handle ? `\n\nBuilt by @${handle}` : '';
 
     const text = boundedPostText(
-      `🚀 ${product.name} just launched on Launch!` +
+      `🚀 ${product.name} on Launch!` +
       (tagline ? `\n\n${tagline}` : '') +
       mentionLine,
       productUrl,
