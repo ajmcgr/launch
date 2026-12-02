@@ -44,136 +44,112 @@ function unauthorizedResponse(headers: Record<string, string> = {}) {
   });
 }
 
-// ------------------------------------------------- gemini blog artwork
-const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
-const TEXT_MODEL = "gemini-2.5-flash";
-const IMAGE_MODEL = "gemini-2.5-flash-image";
+// BEGIN PURE BLOG GRADIENTS: keep this block identical in both deployment files.
 const BLOG_IMAGE_BUCKET = "blog-images";
+const BLOG_GRADIENT_VERSION = "pure-gradient-v1";
+const GRADIENT_PALETTES = [
+  { name: "ocean", colors: ["#d3efff", "#a8c7f5", "#60d7f0"] },
+  { name: "orchid", colors: ["#e1d8ff", "#c0bbf8", "#f4a8ea"] },
+  { name: "citrus", colors: ["#d7f3c9", "#a8dfc2", "#fff1a1"] },
+  { name: "sunset", colors: ["#ffe6b9", "#f6b5ad", "#ff9e9a"] },
+  { name: "lagoon", colors: ["#c5f2eb", "#9dcbe4", "#8ce4db"] },
+  { name: "coral", colors: ["#ffd4dd", "#eab8d7", "#ffd4a0"] },
+  { name: "lime", colors: ["#e0f6a8", "#c0e2a9", "#f9ed89"] },
+  { name: "indigo", colors: ["#d8ddff", "#c4b6e7", "#98bcff"] },
+] as const;
 
-const STYLE_GUIDE = [
-  "Wide 16:9 widescreen editorial cover.",
-  "Launch brand identity: light, clean, calm, Swiss-minimal editorial design.",
-  "Flat vector illustration on a plain white or very light off-white (#F7F7F8) background.",
-  "Simple abstract geometric shapes only - circles, rounded rectangles, arcs, thin lines, soft grids.",
-  "Restrained palette: white, light grays (#E5E7EB, #9CA3AF), charcoal (#111827) and ONE single muted",
-  "accent (soft blue #3B82F6) used sparingly. Mostly monochrome and quiet.",
-  "Flat 2D, no gradients-heavy glow, no 3D renders, no neon, no dark backgrounds, no glossy metallics,",
-  "no dramatic lighting, no particles or sparks, no isometric tech scenes.",
-  "Generous negative space, balanced composition, subtle soft shadow at most.",
-  "Strictly avoid: any text, letters, words, numbers, watermarks, logos, UI screenshots, clipart,",
-  "stock-photo people, generic robots, brains, circuit-board cliches, low-quality AI artefacts, random icons.",
-].join(" ");
-
-async function geminiJson(path: string, body: unknown, timeoutMs = 60_000): Promise<any> {
-  const key = Deno.env.get("GEMINI_API_KEY");
-  if (!key) throw new Error("GEMINI_API_KEY missing");
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-  try {
-    const resp = await fetch(`${GEMINI_BASE}/${path}?key=${key}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      signal: ctrl.signal,
-    });
-    if (!resp.ok) {
-      throw new Error(`Gemini ${path} ${resp.status}: ${(await resp.text()).slice(0, 400)}`);
-    }
-    return await resp.json();
-  } finally {
-    clearTimeout(timer);
+async function gradientDesign(postId: string) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(postId)) {
+    throw new Error("A stable blog post UUID is required for its gradient");
   }
+  const seed = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${BLOG_GRADIENT_VERSION}:${postId}`)));
+  const palette = GRADIENT_PALETTES[seed[0] % GRADIENT_PALETTES.length];
+  const unit = (offset: number) => (seed[offset] * 256 + seed[offset + 1]) / 65535;
+  const colors = palette.colors.map((hex, index) => [1, 3, 5].map((offset, channel) =>
+    Math.max(80, Math.min(255, parseInt(hex.slice(offset, offset + 2), 16) + (seed[12 + index * 3 + channel] / 255 - 0.5) * 24)),
+  ));
+  return { palette: palette.name, colors, angle: unit(1) * Math.PI * 2,
+    cx: unit(3) * 1.4 - 0.2, cy: unit(5) * 1.4 - 0.2, radius: 0.45 + unit(7) * 0.7,
+    strength: 0.55 + unit(9) * 0.3 };
 }
 
-async function buildImagePrompt(post: any): Promise<string> {
-  const body = (post.content_md || "").replace(/\s+/g, " ").slice(0, 4000);
-  const brief = `You are the art director for Launch, a premium publication for startup founders.
+const PNG_CRC_TABLE = new Uint32Array(256).map((_, index) => {
+  let value = index;
+  for (let bit = 0; bit < 8; bit++) value = (value & 1) ? 0xedb88320 ^ (value >>> 1) : value >>> 1;
+  return value >>> 0;
+});
 
-Article title: ${post.title}
-Excerpt: ${post.excerpt || "(none)"}
-Tags: ${(post.tags || []).join(", ") || "(none)"}
-Article body (truncated): ${body}
-
-Write ONE image-generation prompt (max 60 words) for an abstract editorial cover illustration that expresses
-the article's core idea — not its title text. Describe subject matter, composition and mood only.
-Do not mention text, typography, letters or logos. Output the prompt sentence only, no preamble.`;
-  try {
-    const json = await geminiJson(`${TEXT_MODEL}:generateContent`, {
-      contents: [{ role: "user", parts: [{ text: brief }] }],
-      generationConfig: { temperature: 0.9, maxOutputTokens: 400 },
-    }, 30_000);
-    const text: string = (json?.candidates?.[0]?.content?.parts || [])
-      .map((p: any) => p?.text || "")
-      .join(" ")
-      .trim();
-    if (text && text.length > 20) return `${text} ${STYLE_GUIDE}`;
-  } catch (err) {
-    console.error("Prompt generation failed, falling back:", err);
-  }
-  return `Abstract editorial cover illustration expressing the idea of "${post.title}" for startup founders. ${STYLE_GUIDE}`;
+function pngChunk(type: string, data: Uint8Array): Uint8Array {
+  const result = new Uint8Array(data.length + 12);
+  const view = new DataView(result.buffer);
+  view.setUint32(0, data.length);
+  for (let i = 0; i < 4; i++) result[4 + i] = type.charCodeAt(i);
+  result.set(data, 8);
+  let crc = 0xffffffff;
+  for (let i = 4; i < data.length + 8; i++) crc = PNG_CRC_TABLE[(crc ^ result[i]) & 255] ^ (crc >>> 8);
+  view.setUint32(data.length + 8, (crc ^ 0xffffffff) >>> 0);
+  return result;
 }
 
-async function attachImagesToPost(supabase: any, post: any) {
-  try {
-    const prompt = await buildImagePrompt(post);
-    let image: { bytes: Uint8Array; mime: string } | null = null;
-    let lastErr: unknown = null;
-    for (let i = 0; i < 3; i++) {
-      try {
-        const json = await geminiJson(`${IMAGE_MODEL}:generateContent`, {
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: { responseModalities: ["TEXT", "IMAGE"] },
-        });
-        const parts = json?.candidates?.[0]?.content?.parts || [];
-        const inline = parts.find((p: any) => p?.inlineData?.data)?.inlineData;
-        if (!inline?.data) throw new Error("Gemini returned no image data");
-        const bin = atob(inline.data);
-        const bytes = new Uint8Array(bin.length);
-        for (let j = 0; j < bin.length; j++) bytes[j] = bin.charCodeAt(j);
-        image = { bytes, mime: inline.mimeType || "image/png" };
-        break;
-      } catch (err) {
-        lastErr = err;
-        console.error(`Gemini image attempt ${i + 1}/3 failed:`, err);
-        await new Promise((r) => setTimeout(r, 1000 * (i + 1)));
+async function renderGradientPng(postId: string, width = 1200, height = 630) {
+  const design = await gradientDesign(postId);
+  const dx = Math.cos(design.angle), dy = Math.sin(design.angle);
+  const span = Math.abs(dx) + Math.abs(dy);
+  const stride = width * 3 + 1;
+  const raw = new Uint8Array(stride * height);
+  for (let y = 0; y < height; y++) {
+    const ny = y / (height - 1);
+    const left = [0, 0, 0];
+    raw[y * stride] = 1; // PNG Sub filtering compresses smooth fields without changing pixels.
+    for (let x = 0; x < width; x++) {
+      const nx = x / (width - 1);
+      const t = Math.max(0, Math.min(1, 0.5 + ((nx - 0.5) * dx + (ny - 0.5) * dy) / span));
+      const distance = (nx - design.cx) ** 2 + (ny - design.cy) ** 2;
+      const glow = Math.exp(-distance / (design.radius ** 2)) * design.strength;
+      for (let channel = 0; channel < 3; channel++) {
+        const base = design.colors[0][channel] * (1 - t) + design.colors[1][channel] * t;
+        const value = Math.round(base * (1 - glow) + design.colors[2][channel] * glow);
+        raw[y * stride + 1 + x * 3 + channel] = (value - left[channel] + 256) & 255;
+        left[channel] = value;
       }
     }
-    if (!image) throw new Error(`Gemini image generation failed: ${lastErr}`);
-
-    const when = post.published_at ? new Date(post.published_at) : new Date();
-    const ext = image.mime.includes("jpeg") ? "jpg" : "png";
-    const dir = `${when.getUTCFullYear()}/${String(when.getUTCMonth() + 1).padStart(2, "0")}/${post.slug}`;
-    const urls: Record<string, string> = {};
-    const version = Date.now().toString(36);
-    for (const name of ["hero", "card", "og"]) {
-      const path = `${dir}/${name}.${ext}`;
-      const { error } = await supabase.storage.from(BLOG_IMAGE_BUCKET).upload(path, image.bytes, {
-        contentType: image.mime,
-        cacheControl: "31536000",
-        upsert: true,
-      });
-      if (error) throw new Error(`Upload failed (${path}): ${error.message}`);
-      const { data } = supabase.storage.from(BLOG_IMAGE_BUCKET).getPublicUrl(path);
-      urls[name] = `${data.publicUrl}?v=${version}`;
-    }
-
-    const { error: updateError } = await supabase
-      .from("blog_posts")
-      .update({
-        cover_image_url: urls.hero,
-        card_image_url: urls.card,
-        og_image_url: urls.og,
-        image_prompt: prompt,
-      })
-      .eq("id", post.id);
-    if (updateError) throw new Error(updateError.message);
-
-    return { hero: urls.hero, card: urls.card, og: urls.og, prompt };
-  } catch (err) {
-    console.error(`Blog artwork failed for ${post.slug}:`, err);
-    return null;
   }
+  const compressed = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer());
+  const header = new Uint8Array(13);
+  const view = new DataView(header.buffer);
+  view.setUint32(0, width); view.setUint32(4, height);
+  header[8] = 8; header[9] = 2; // Lossless RGB PNG; no text, shapes, textures or AI model.
+  const chunks = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), pngChunk("IHDR", header), pngChunk("IDAT", compressed), pngChunk("IEND", new Uint8Array())];
+  const bytes = new Uint8Array(chunks.reduce((size, chunk) => size + chunk.length, 0));
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
+  const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))).map(x => x.toString(16).padStart(2, "0")).join("");
+  return { bytes, hash, palette: design.palette };
 }
+
+async function generateAndStoreBlogImages(supabase: any, post: { id: string }) {
+  const image = await renderGradientPng(post.id);
+  // A new versioned path preserves old artwork and avoids stale CDN/browser images.
+  const path = `${BLOG_GRADIENT_VERSION}/${post.id}.png`;
+  const bucket = supabase.storage.from(BLOG_IMAGE_BUCKET);
+  const { error } = await bucket.upload(path, image.bytes, { contentType: "image/png", cacheControl: "31536000", upsert: true });
+  if (error) throw new Error(`Gradient upload failed: ${error.message}`);
+  const { data } = bucket.getPublicUrl(path);
+  if (!data?.publicUrl) throw new Error("Gradient upload did not return a public URL");
+  return { hero: data.publicUrl, card: data.publicUrl, og: data.publicUrl,
+    prompt: `${BLOG_GRADIENT_VERSION}|post:${post.id}|palette:${image.palette}|sha256:${image.hash}` };
+}
+
+async function attachImagesToPost(supabase: any, post: { id: string }) {
+  const set = await generateAndStoreBlogImages(supabase, post);
+  const { data, error } = await supabase.from("blog_posts").update({
+    cover_image_url: set.hero, card_image_url: set.card, og_image_url: set.og, image_prompt: set.prompt,
+  }).eq("id", post.id).select("id").maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error("Blog post no longer exists; gradient was not attached");
+  return set;
+}
+// END PURE BLOG GRADIENTS
 
 
 function slugify(text: string): string {
@@ -419,7 +395,7 @@ Return everything via the tool call.`;
       finalSlug = `${finalSlug}-${Date.now().toString(36)}`;
     }
 
-    // 4. Artwork is generated with Gemini AFTER insert (see below) so a slow or
+    // 4. Pure gradient artwork is generated AFTER insert (see below) so a slow or
     // failing image pipeline can never block publishing.
 
 
@@ -449,12 +425,15 @@ Return everything via the tool call.`;
 
     console.log("Generated blog post:", inserted.slug, status);
 
-    // 5. Generate Gemini artwork (hero / card / og) and attach it to the post.
+    // 5. Generate pure gradient artwork (hero / card / og) and attach it to the post.
     // Never fatal: a failure leaves the branded placeholder in place.
-    const images = await attachImagesToPost(supabase, inserted);
+    const images = await attachImagesToPost(supabase, inserted).catch((error) => {
+      console.error("Blog gradient failed:", error instanceof Error ? error.message : "Unknown error");
+      return null;
+    });
 
     // 6. Opportunistic sweep: re-image up to 2 older posts that still have no
-    // Gemini artwork (image_prompt is only ever set by the image pipeline), so
+    // artwork (image_prompt is only ever set by the image pipeline), so
     // the archive heals itself without any manual backfill button.
     try {
       const { data: stale } = await supabase
@@ -559,3 +538,4 @@ Deno.serve(async (req) => {
     );
   }
 });
+
