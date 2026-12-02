@@ -109,3 +109,7 @@ verify_jwt = false
 [functions.launch-rocket-access]
 # Verifies Rocket ES256 ID tokens, audience, live access token and entitlement scope itself.
 verify_jwt = false
+
+[functions.launch-ahrefs-audit]
+# Exact server credential is checked in the handler before any Ahrefs request.
+verify_jwt = false
