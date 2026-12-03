@@ -8,6 +8,7 @@ import ts from 'typescript';
 const root = new URL('../', import.meta.url);
 const image = fs.readFileSync(new URL('supabase/functions/generate-blog-image/index.ts', root), 'utf8');
 const post = fs.readFileSync(new URL('supabase/functions/generate-blog-post/index.ts', root), 'utf8');
+const legacy = fs.readFileSync(new URL('supabase/functions/generate-blog-post-/index.ts', root), 'utf8');
 const start = image.indexOf('// BEGIN PURE BLOG GRADIENTS:');
 const end = image.indexOf('// END PURE BLOG GRADIENTS') + '// END PURE BLOG GRADIENTS'.length;
 assert.ok(start >= 0 && end > start);
@@ -40,14 +41,14 @@ function decode(bytes) {
   return { width, height, pixels };
 }
 
-test('both deployment files have the exact same pure-gradient helper', () => {
-  for (const file of [image, post]) assert.ok(file.includes(helper.trim()));
+test('all deployment files have the exact same pure-gradient helper', () => {
+  for (const file of [image, post, legacy]) assert.ok(file.includes(helper.trim()));
 });
-test('both deployment files transpile without syntax errors', () => {
-  for (const file of [image, post]) assert.equal(ts.transpileModule(file, { reportDiagnostics: true, compilerOptions: { target: ts.ScriptTarget.ES2022 } }).diagnostics.length, 0);
+test('all deployment files transpile without syntax errors', () => {
+  for (const file of [image, post, legacy]) assert.equal(ts.transpileModule(file, { reportDiagnostics: true, compilerOptions: { target: ts.ScriptTarget.ES2022 } }).diagnostics.length, 0);
 });
 test('no image model or external art API can add artifacts', () => {
-  for (const file of [image, post]) assert.doesNotMatch(file, /GEMINI|generativelanguage|generateBaseImage|buildImagePrompt/);
+  for (const file of [image, post, legacy]) assert.doesNotMatch(file, /GEMINI|generativelanguage|generateBaseImage|buildImagePrompt/);
 });
 test('design is stable for a post, independent of title or publishing date', async () => {
   assert.equal(JSON.stringify(await context.gradientDesign(uuid(1))), JSON.stringify(await context.gradientDesign(uuid(1))));
