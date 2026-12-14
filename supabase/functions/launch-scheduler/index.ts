@@ -156,6 +156,58 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+async function sendLaunchReminderOnce(
+  supabaseAdmin: any,
+  product: { id: string; launch_date: string },
+  payload: Record<string, unknown>,
+): Promise<boolean> {
+  const key = Deno.env.get('RESEND_API_KEY');
+  if (!key) {
+    console.error('Launch reminder skipped: email provider is not configured');
+    return false;
+  }
+
+  const { data: claim, error: claimError } = await supabaseAdmin.rpc('claim_launch_reminder', {
+    p_product_id: product.id, p_launch_date: product.launch_date,
+  });
+  if (claimError) {
+    console.error('Launch reminder claim failed:', claimError.code);
+    return false;
+  }
+  if (!claim) return false;
+
+  let succeeded = false;
+  let providerMessageId: string | null = null;
+  try {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json', Authorization: `Bearer ${key}`,
+        'Idempotency-Key': claim.idempotency_key,
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) throw new Error(`provider_http_${response.status}`);
+    const result = await response.json();
+    if (typeof result.id !== 'string' || !result.id) throw new Error('provider_missing_message_id');
+    providerMessageId = result.id;
+    succeeded = true;
+  } catch {
+    // Keep the claim and stable provider key: timeouts can occur after acceptance.
+    console.error(`Launch reminder delivery failed for product ${product.id}`);
+  }
+
+  const { data: recorded, error: finishError } = await supabaseAdmin.rpc('finish_launch_reminder', {
+    p_attempt_token: claim.attempt_token, p_succeeded: succeeded,
+    p_provider_message_id: providerMessageId,
+  });
+  if (finishError || !recorded) {
+    console.error(`Launch reminder result could not be recorded for product ${product.id}`);
+  }
+  return succeeded;
+}
+
 
 
 // Keep the other account's paid-only announcements unchanged. Launch uses its queue.
@@ -491,12 +543,14 @@ Deno.serve(async (req) => {
     const tomorrowEnd = new Date(tomorrow);
     tomorrowEnd.setHours(23, 59, 59, 999);
 
-    const { data: productsLaunchingTomorrow } = await supabaseAdmin
+    const { data: productsLaunchingTomorrow, error: reminderFetchError } = await supabaseAdmin
       .from('products')
       .select('id, name, slug, owner_id, launch_date')
       .eq('status', 'scheduled')
       .gte('launch_date', tomorrowStart.toISOString())
       .lte('launch_date', tomorrowEnd.toISOString());
+
+    if (reminderFetchError) throw reminderFetchError;
 
     console.log(`Found ${productsLaunchingTomorrow?.length || 0} products launching tomorrow`);
 
@@ -579,14 +633,14 @@ Deno.serve(async (req) => {
             </html>
           `;
 
-          await resend.emails.send({
+          const reminderSent = await sendLaunchReminderOnce(supabaseAdmin, product, {
             from: 'Launch <notifications@trylaunch.ai>',
             to: [authUser.user.email],
             subject: `⏰ Reminder: ${product.name} launches tomorrow!`,
             html: emailHtml,
           });
 
-          console.log(`24h reminder email sent for product ${product.id}`);
+          if (reminderSent) console.log(`24h reminder email sent for product ${product.id}`);
         }
       } catch (emailError) {
         console.error(`Error sending reminder email for ${product.id}:`, emailError);
