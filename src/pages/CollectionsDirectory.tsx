@@ -5,7 +5,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { FolderOpen, Eye, TrendingUp, Star, Clock, Heart, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { gradientFor } from '@/lib/gradients';
-import BuiltWithSection from '@/components/BuiltWithSection';
 import CollectionCoverArt from '@/components/CollectionCoverArt';
 import { CollectionCardSkeleton } from '@/components/CollectionCardSkeleton';
 import { fetchLatestProductCovers } from '@/lib/collectionCovers';
@@ -96,9 +95,7 @@ export default function CollectionsDirectory() {
         followerCount: followCounts.get(c.id) ?? 0,
         creator: userMap.get(c.user_id) ?? null,
       }))
-        .filter((c: CollectionCard) => c.itemCount > 0)
-        // Built With collections are pinned at top via <BuiltWithSection /> — avoid duplicates in the grid.
-        .filter((c: CollectionCard) => !c.slug.startsWith('built-with-'));
+        .filter((c: CollectionCard) => c.itemCount > 0);
 
       // Tag created_at on the raw rows for sorting
       const createdAtMap = new Map(cols.map((c: any) => [c.id, c.created_at]));
@@ -182,11 +179,6 @@ export default function CollectionsDirectory() {
         </div>
       ) : (
         <>
-        {tab === 'trending' && page === 1 && (
-          <div className="mb-5">
-            <BuiltWithSection headless />
-          </div>
-        )}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {pageItems.map((c) => (
             <Link
