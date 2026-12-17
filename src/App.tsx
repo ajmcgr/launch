@@ -76,6 +76,7 @@ const ComparePage = lazy(() => import("./pages/ComparePage"));
 const DiscourseSso = lazy(() => import("./pages/DiscourseSso"));
 const MediaKit = lazy(() => import("./pages/MediaKit"));
 const AIInfo = lazy(() => import("./pages/AIInfo"));
+const Mcp = lazy(() => import("./pages/Mcp"));
 const Leaderboard = lazy(() => import("./pages/Leaderboard"));
 const Start = lazy(() => import("./pages/Start"));
 const VibeCodingPlatform = lazy(() => import("./pages/VibeCodingPlatform"));
@@ -495,6 +496,7 @@ const AppContent = () => {
             <Route path="/launch/:productId/edit" element={<EditLaunch />} />
             <Route path="/about" element={<About />} />
             <Route path="/ai-info" element={<AIInfo />} />
+            <Route path="/mcp" element={<Mcp />} />
             <Route path="/faq" element={<FAQ />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/unsubscribe" element={<Unsubscribe />} />

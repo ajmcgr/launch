@@ -135,6 +135,11 @@ export const Footer = ({ minimal = false }: FooterProps = {}) => {
                 </Link>
               </li>
               <li>
+                <Link to="/mcp" className="text-sm text-muted-foreground hover:text-primary transition-colors">
+                  MCP
+                </Link>
+              </li>
+              <li>
                 <Link 
                   to="/media-kit"
                   className="text-sm text-muted-foreground hover:text-primary transition-colors"

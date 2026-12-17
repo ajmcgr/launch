@@ -1,5 +1,10 @@
 # Launch public MCP beta
 
+Setup page: `https://trylaunch.ai/mcp` (frontend publication required).
+This is a human-readable connection guide, not a proxy or MCP protocol endpoint.
+It documents the current read-only capabilities and offers a browser-initiated
+connection test. It does not connect accounts or enable write tools.
+
 Endpoint: `https://gzpypxgdkxdynovploxn.supabase.co/functions/v1/mcp`
 
 Connect using an MCP client that supports remote Streamable HTTP servers. No API
