@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DigestFrequencySelect, type DigestFrequency } from '@/components/DigestFrequencySelect';
 import ContinueWithRocket from '@/components/ContinueWithRocket';
+import { authReturnPath } from '@/lib/authReturnPath';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { getFunnelAttribution, trackFunnelEvent } from '@/lib/funnelTracking';
@@ -52,13 +53,13 @@ const Auth = () => {
   }, [searchParams]);
 
   useEffect(() => {
-    const returnTo = searchParams.get('returnTo');
+    const returnTo = authReturnPath(searchParams.get('returnTo'));
 
     // Check if user is already logged in
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session && !isResetPassword) {
         if (returnTo) {
-          navigate(decodeURIComponent(returnTo));
+          navigate(returnTo);
         } else {
           navigate(isSignUp ? '/submit' : '/');
         }
@@ -70,7 +71,7 @@ const Auth = () => {
         setIsResetPassword(true);
       } else if (session && event === 'SIGNED_IN' && !isResetPassword) {
         if (returnTo) {
-          navigate(decodeURIComponent(returnTo));
+          navigate(returnTo);
         } else {
           navigate(isSignUp ? '/submit' : '/');
         }
@@ -99,7 +100,7 @@ const Auth = () => {
           email: validation.data.email.trim().toLowerCase(),
           password: validation.data.password,
           options: {
-            emailRedirectTo: `${window.location.origin}/submit`,
+            emailRedirectTo: `${window.location.origin}${authReturnPath(searchParams.get('returnTo')) || '/submit'}`,
           },
         });
 
@@ -134,7 +135,7 @@ const Auth = () => {
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
-          redirectTo: `${window.location.origin}${isSignUp ? '/submit' : '/'}`,
+          redirectTo: `${window.location.origin}${authReturnPath(searchParams.get('returnTo')) || (isSignUp ? '/submit' : '/')}`,
           queryParams: provider === 'google' ? {
             prompt: 'select_account',
           } : undefined,
@@ -333,7 +334,7 @@ const Auth = () => {
                   Continue with GitHub
                 </Button>
 
-                <ContinueWithRocket />
+                <ContinueWithRocket returnPath={authReturnPath(searchParams.get('returnTo')) || undefined} />
               </div>
 
               <div className="relative">

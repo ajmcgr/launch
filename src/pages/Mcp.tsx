@@ -5,6 +5,7 @@ import { ArrowRight, Check, Copy, Loader2, Plug, ShieldCheck } from 'lucide-reac
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import McpConnections from '@/components/McpConnections';
 import {
   checkLaunchMcpConnection, LAUNCH_MCP_COMMAND, LAUNCH_MCP_CONFIG,
   LAUNCH_MCP_ENDPOINT, LAUNCH_MCP_PAGE, LAUNCH_MCP_TOOLS,
@@ -77,8 +78,8 @@ export default function Mcp() {
         <div className="container relative mx-auto max-w-4xl px-4 py-12 md:py-20">
           <div className="mb-6 flex flex-wrap items-center gap-2">
             <Badge variant="secondary">MCP beta</Badge>
-            <Badge variant="outline">Read-only</Badge>
-            <Badge variant="outline">No API key</Badge>
+            <Badge variant="outline">Public discovery</Badge>
+            <Badge variant="outline">Opt-in submissions</Badge>
           </div>
           <h1 className="max-w-3xl text-4xl font-bold tracking-tight md:text-5xl">Launch, in your AI workspace.</h1>
           <p className="mt-5 max-w-2xl text-lg leading-8 text-muted-foreground">
@@ -98,7 +99,7 @@ export default function Mcp() {
               </div>
               <p role="status" aria-live="polite" className={`mt-2 text-sm ${connectionError ? 'text-destructive' : 'text-muted-foreground'}`}>{connection}</p>
               <p className="mt-3 text-xs leading-5 text-muted-foreground">
-                This page is the setup guide, not the protocol endpoint. Paste the server URL above into your client. Transport: Streamable HTTP. Authentication: none.
+                This page is the setup guide, not the protocol endpoint. Paste the server URL above into your client. Transport: Streamable HTTP. Public discovery needs no authentication; submissions require an authorized connection below.
               </p>
             </CardContent>
           </Card>
@@ -147,9 +148,11 @@ export default function Mcp() {
           </div>)}</div>
         </section>
 
+        <McpConnections />
+
         <section className="rounded-lg border bg-muted/20 p-6" aria-labelledby="mcp-access-heading">
-          <h2 id="mcp-access-heading" className="flex items-center gap-2 text-xl font-bold"><ShieldCheck className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />Public data, not account access</h2>
-          <p className="mt-4 text-sm leading-7 text-muted-foreground">The current beta reads launched products and public profiles and collections. It cannot access private collections, sign you in, create or edit drafts, submit launches, or make purchases. Those account actions are not available through MCP yet.</p>
+          <h2 id="mcp-access-heading" className="flex items-center gap-2 text-xl font-bold"><ShieldCheck className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />Public discovery, scoped submissions</h2>
+          <p className="mt-4 text-sm leading-7 text-muted-foreground">Without a connection token, MCP only reads launched products and public profiles and collections. Submission tools require an explicitly authorized connection to your Launch account. Private collections, billing and admin operations remain unavailable. Paid access is never granted from an MCP response or return URL.</p>
           <p className="mt-3 text-sm leading-7 text-muted-foreground">Rankings reflect current net votes, not historical award results. Star ratings and upvotes are separate. Results link back to Launch so you can check the source.</p>
           <p className="mt-3 text-sm leading-7 text-muted-foreground">List results are paginated: up to 20 items per request. Rate limits apply; if a request is throttled, wait a minute before retrying.</p>
           <Button asChild variant="link" className="mt-3 h-auto px-0"><Link to="/submit">To submit a product, use Launch <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link></Button>

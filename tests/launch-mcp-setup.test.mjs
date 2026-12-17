@@ -74,12 +74,12 @@ test('missing or non-read-only tools do not produce a healthy connection result'
   }
 });
 
-test('page route and footer link are present; setup page does not advertise live write access', async () => {
+test('page route and footer link are present; submission access is explicitly separated from public discovery', async () => {
   const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
   const footer = await readFile(new URL('../src/components/Footer.tsx', import.meta.url), 'utf8');
   const page = await readFile(new URL('../src/pages/Mcp.tsx', import.meta.url), 'utf8');
   assert.match(app, /path="\/mcp" element=\{<Mcp \/>\}/);
   assert.match(footer, /to="\/mcp"/);
-  assert.match(page, /Those account actions are not available through MCP yet/);
+  assert.match(page, /Submission tools require an explicitly authorized connection/);
   assert.match(page, /This page is the setup guide, not the protocol endpoint/);
 });

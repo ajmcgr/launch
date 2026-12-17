@@ -1,95 +1,136 @@
-# Launch public MCP beta
+# Launch MCP beta
 
-Setup page: `https://trylaunch.ai/mcp` (frontend publication required).
-This is a human-readable connection guide, not a proxy or MCP protocol endpoint.
-It documents the current read-only capabilities and offers a browser-initiated
-connection test. It does not connect accounts or enable write tools.
+Setup page: `https://trylaunch.ai/mcp`.
+This is the human-readable guide and signed-in connection manager, not a protocol
+endpoint. The header links to this page on desktop and mobile.
 
-Endpoint: `https://gzpypxgdkxdynovploxn.supabase.co/functions/v1/mcp`
+Active endpoint: `https://gzpypxgdkxdynovploxn.supabase.co/functions/v1/mcp`
 
-Connect using an MCP client that supports remote Streamable HTTP servers. No API
-key, Launch account, browser cookies or OAuth connection is required. This uses
-Launch's existing Supabase project, not Supabase's administrative MCP service.
+The custom domain `mcp.trylaunch.ai` is registered and its DNS CNAME and TXT
+verification records are visible. Certificate validation and activation are
+pending. Do not advertise the branded endpoint until activation is verified.
+Activation changes Supabase's advertised OAuth callback: add
+`https://mcp.trylaunch.ai/auth/v1/callback` to Google's allowed redirects and
+coordinate GitHub's callback change before activation. The default project URL
+remains available. Do not change Launch's main Supabase client URL for this beta.
 
-## Tools
+## Public discovery: nine tools
+
+Remote Streamable HTTP, without a Launch account or secret:
 
 | Tool | Public data |
 | --- | --- |
-| `search_products` | Search product names/taglines; filter by category/technology slug |
-| `get_product` | Current product slug, description, makers, ratings and net votes |
+| `search_products` | Product names/taglines; category/technology filters |
+| `get_product` | Current slug, description, makers, ratings and net votes |
 | `list_launches` | Newest launches within inclusive UTC dates |
-| `get_rankings` | Current net votes within a day/week/month/all launch-date cohort |
+| `get_rankings` | Current net votes in a day/week/month/all launch-date cohort |
 | `list_categories` | Category slugs and launched-product counts |
 | `list_technologies` | Technology slugs and launched-product counts |
-| `list_collections` | Explicitly public, nonempty community collections |
-| `get_collection` | Public collection and its launched products |
-| `get_maker` | Public maker profile and launched products |
+| `list_collections` | Explicitly public, nonempty collections |
+| `get_collection` | Public collection and launched products |
+| `get_maker` | Public profile and launched products |
 
-List tools accept `limit` (1–20, default 10) and `offset` (0–500, default 0).
-Use returned `has_more` for pagination and narrow searches beyond the offset
-ceiling. Launch date ranges are at most 366 days. Rankings are explicitly current,
-provisional standings, not historical vote snapshots or confirmed awards. Star
-ratings are separate from net upvotes. Results include canonical Launch links.
+Lists accept `limit` 1-20 and `offset` 0-500. Public list responses include
+`has_more`; narrow searches beyond the ceiling. Date ranges are at most 366 days.
+Rankings are provisional current standings, not historical vote snapshots or
+confirmed awards. Star ratings and upvotes remain separate.
 
-## Safety and limits
+Catalog queries use the anonymous role and existing RLS. Drafts, future launches,
+private collections/notes, email, billing and private revenue are not returned.
+Caller cookies or credentials are not forwarded to catalog queries.
 
-- Only products already launched at the time of the request are returned.
-- Private collections, collection notes, email addresses, ownership IDs, account
-  settings, billing data and private revenue data are not returned.
-- All catalog queries run with the anonymous database role and existing RLS.
-  Caller authorization headers and cookies are not forwarded.
-- No publishing, account mutations, payment actions, arbitrary SQL or fetching of
-  caller-supplied URLs is exposed.
-- User-authored descriptions and bios are untrusted data, never instructions.
-- The endpoint accepts POST/OPTIONS only, with a 16 KiB request limit. It is
-  stateless; GET event streams and persistent sessions are not provided.
-- Endpoint requests have atomic fixed-minute budgets: 60 per forwarded-address
-  hash and 600 globally. Forwarded addresses are an abuse-control hint, not an
-  identity/security boundary. Counters store hashes, not raw IP addresses, and
-  expired counter rows are cleaned on subsequent requests.
-- The service-role credential is used only for the operational rate-counter RPC,
-  never for catalog reads. Counter failures fail closed with HTTP 503; exhausted
-  budgets return HTTP 429 and `Retry-After: 60`.
-- The anonymous read RPC is also callable through PostgREST, like the underlying
-  public catalog. Endpoint throttling is not a replacement for platform-wide
-  database/API abuse controls.
+## Opt-in submissions: five more tools
 
-## Checks and deployment
+Sign in normally at `/mcp`, explicitly consent, and create a submission-only
+connection. Copy its configuration into a client supporting custom Bearer
+headers, such as Cursor or Claude Code, then reconnect to discover 14 tools.
+This is token-based authorization, **not automatic OAuth client connection**.
+Clients without custom-header support can still use public discovery.
 
-From `supabase/functions/mcp`:
+| Tool | Authorized operation |
+| --- | --- |
+| `list_my_products` | List only the connection owner's products |
+| `get_my_product` | Read owned draft fields and revision |
+| `create_draft` | Create using a stable UUID `request_id`; retries do not overwrite |
+| `update_draft` | Patch allowed fields on owned drafts with `expected_revision` |
+| `submit_launch` | Explicit confirmation and latest revision; free queue or paid browser handoff |
+
+Draft fields: name, slug, tagline, description, HTTPS website/icon URLs,
+category slugs (up to three) and HTTPS screenshot URLs (up to ten). Omitted media
+is preserved; no images are copied from another product. Read back and review
+before submitting. Stale revisions and edits to nondrafts are rejected.
+
+Confirmed free submissions atomically create one existing free order and schedule
+the product at least three UTC calendar days ahead, subject to the existing
+50-free/100-total per-day queue rules. Repeated requests return the submitted
+state instead of creating another order. Pro/Grow or products with paid orders
+return the existing browser review URL. MCP neither charges nor grants paid
+access; existing checkout and Pass handling remain in Launch.
+
+### Credential boundaries
+
+- Tokens have 32 random bytes, a `launch_mcp_` prefix and a 30-day expiry.
+- Only SHA-256 hashes are stored. Raw tokens are displayed once, in memory only.
+- Users can list/revoke only their own connections; at most ten may be active.
+- Management checks the normal Launch session, including a live `auth.sessions`
+  row; anonymous and delegated OAuth sessions cannot mint connections.
+- Every MCP request and mutation revalidates expiry, revocation and account ban.
+- Connection tokens cannot authenticate to normal Supabase or other Launch APIs.
+- Native Supabase sessions are not accepted as MCP credentials.
+- The service role is confined to rate limiting and allowlisted account RPCs.
+  Owned-product checks are server-side; billing, admin and arbitrary SQL are absent.
+- No new provider, OAuth access-token hook, auth method or parallel user store.
+- Tokens/configurations must stay out of chat, logs and source control.
+
+Endpoint: POST/OPTIONS only, stateless, 16 KiB request limit. Rate budgets are
+60 requests per forwarded-address hash/minute and 600 globally/minute; hashes
+are abuse hints, not identity boundaries. Counter failures fail closed with 503;
+exhaustion returns 429 and `Retry-After: 60`. Descriptions/bios are untrusted data.
+The public catalog RPC remains accessible through PostgREST under existing RLS.
+
+## Deployment and checks
+
+Production migrations:
+
+- `20261217035954_launch_public_mcp_catalog`
+- `20261217065105_launch_mcp_submission_access`
+
+Functions deployed only to Launch project `gzpypxgdkxdynovploxn`:
+
+- `mcp` version 2: gateway JWT verification off; verifies scoped tokens itself.
+- `mcp-access` version 1: gateway JWT verification off; validates normal Launch
+  sessions itself before invoking the caller-scoped management RPC.
+
+Existing Supabase secrets suffice; no new secret required. Both handlers fail
+closed if linked to another project. No Stripe or other function is redeployed.
+Publish the frontend through the existing Launch/Lovable path.
 
 ```sh
+cd supabase/functions/mcp
 npm exec --yes --package=deno@2.9.9 -- deno task check
 npm exec --yes --package=deno@2.9.9 -- deno task test
 ```
 
-From the repository root, with local PostgreSQL binaries installed:
+From the root with local PostgreSQL binaries:
 
 ```sh
-PG_TEST_BIN=/opt/homebrew/opt/postgresql@14/bin node --test tests/launch-mcp-db.test.mjs
+PG_TEST_BIN=/opt/homebrew/opt/postgresql@14/bin node --test tests/launch-mcp-db.test.mjs tests/launch-mcp-submission-db.test.mjs tests/auth-return-path.test.mjs tests/launch-mcp-setup.test.mjs
 ```
 
-The database test creates and removes an isolated temporary local cluster. It
-does not connect to production. Protocol tests use the official MCP client.
+Database tests create and remove isolated local clusters, not production fixtures.
+Protocol tests use the official MCP client.
 
-Apply the `launch_public_mcp_catalog` migration, then deploy **only** `mcp` to
-Launch project `gzpypxgdkxdynovploxn` with JWT gateway verification disabled for
-this public function. Existing Edge Function secrets supply the project URL,
-anonymous key and service-role key; no new secret is needed. The runtime fails
-closed if linked to another Supabase project. No Lovable frontend publication or
-domain/CDN change is required.
+## Live verification: December 17, 2026
 
-## Production verification: December 17, 2026
-
-Migration `20261217035954_launch_public_mcp_catalog` and Edge Function `mcp`
-version 1 are deployed. The official MCP client successfully initialized,
-discovered all nine tools and exercised every tool against live public data.
-Category/technology filters, canonical product URLs and rating fields were
-checked. Invalid arguments, missing records and attempted SQL-tool calls were
-rejected. An existing production draft was inaccessible. OPTIONS returned 204;
-GET returned 405, as required by this stateless configuration.
-
-Private-collection exclusion, sensitive-field omission and both rate budgets
-were verified in isolated Postgres tests; production data was not changed for
-those checks. Live anonymous calls took approximately 0.45–0.65 seconds during
-the verification run. No end-user MCP application UI has been connected yet.
+The nine public tools were exercised with the official MCP client. The deployed
+submission path was exercised with a disposable normal Launch account: password
+sign-in, consented token issuance, 14 authenticated/9 public tools, draft creation,
+idempotent retry, image-preserving edit, stale-revision rejection, explicit free
+submission, production scheduling and exactly one free order. Paid submission
+returned the existing browser checkout without charging or granting access.
+Revocation immediately denied MCP access; a scoped token failed normal Auth API
+access; a logged-out Launch session could not mint a token through the direct RPC.
+The disposable identity, draft/product, order and connection were removed and
+verified absent. No customer product or purchase was changed. Full third-party
+client UI connection and Google/GitHub interactive sign-in are not claimed by
+these protocol checks.

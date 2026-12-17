@@ -1,7 +1,10 @@
 project_id = "gzpypxgdkxdynovploxn"
 
-# Public, read-only product catalog; it does not accept account credentials.
+# Public catalog plus scoped MCP connection tokens; authentication is checked in the function.
 [functions.mcp]
+verify_jwt = false
+
+[functions.mcp-access]
 verify_jwt = false
 
 [functions.stripe-webhook]

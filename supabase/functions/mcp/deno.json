@@ -5,7 +5,7 @@
     "zod": "npm:zod@4.6.7"
   },
   "tasks": {
-    "check": "deno check index.ts mcp.test.ts",
-    "test": "deno test --allow-net=127.0.0.1 mcp.test.ts"
+    "check": "deno check index.ts ../mcp-access/index.ts mcp.test.ts account.test.ts",
+    "test": "deno test --allow-net=127.0.0.1 mcp.test.ts account.test.ts"
   }
 }
