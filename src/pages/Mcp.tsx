@@ -81,7 +81,7 @@ export default function Mcp() {
             <Badge variant="outline">Public discovery</Badge>
             <Badge variant="outline">Opt-in submissions</Badge>
           </div>
-          <h1 className="max-w-3xl text-4xl font-bold tracking-tight md:text-5xl">Discover products. Submit your launch.</h1>
+          <h1 className="max-w-3xl text-4xl font-bold tracking-tight md:text-5xl">Launch your product via MCP</h1>
           <p className="mt-5 max-w-2xl text-lg leading-8 text-muted-foreground">
             Discover products, create drafts, and submit launches from your AI workspace.
           </p>

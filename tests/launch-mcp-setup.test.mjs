@@ -90,7 +90,7 @@ test('page introduces submissions without implying anonymous publishing or MCP p
   assert.match(page, /<title>Launch MCP: Discover Products and Submit Launches<\/title>/);
   assert.match(page, /og:title" content="Launch MCP: Discover Products and Submit Launches"/);
   assert.match(page, /og:description" content="[^"\n]*submit free launches/);
-  assert.match(page, /Discover products\. Submit your launch\./);
+  assert.match(page, /Launch your product via MCP<\/h1>/);
   assert.match(page, /Discover products, create drafts, and submit launches from your AI workspace\./);
   assert.match(page, /Public discovery needs no account\. Sign in and authorize a submission connection/);
   assert.match(page, /confirm before submitting a free launch/);
