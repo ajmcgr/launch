@@ -144,3 +144,24 @@ a disposable account: normal Launch session creation, scoped connection issuance
 account and connection were removed; no products were created or changed.
 Google/GitHub authorization requests return their provider redirects with the
 registered branded callback. Interactive OAuth consent/sign-in was not exercised.
+
+## Admin tracker
+
+Migration: `20261218082024_launch_mcp_admin_tracker`. Deploy only `mcp` after
+applying it, then publish the frontend through Lovable.
+
+`/admin` has an MCP tab with 7/30 UTC calendar-day execution totals, outcomes,
+anonymous/authenticated breakdowns, mean backend time, active connections,
+connected members and existing `mcp_free_` submission receipts. Recent connection
+metadata and free submissions are admin-only. Raw credentials/hashes never leave
+the database. The admin RPC checks the existing server-side admin role and rejects
+anonymous, non-admin and delegated OAuth callers.
+
+Tool usage begins with the tracker deployment; it is not backfilled. Counts are
+best-effort validated executions, including retries, not HTTP requests or unique
+clients. Invalid arguments, initialization and tool-list requests are excluded.
+Only UTC day, tool name, authentication boolean, outcome, count and total duration
+are stored. No arguments, prompts, tokens, IPs or per-request identities are logged.
+Recording runs via `EdgeRuntime.waitUntil` with a two-second network deadline and
+no retries; failures cannot change tool results. Aggregate counters are atomic.
+Successful paid browser handoffs are not treated as purchases or free submissions.

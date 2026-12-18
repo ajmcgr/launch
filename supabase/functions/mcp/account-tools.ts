@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { AccountError, type AccountBackend } from './connections.ts';
+import {recordUsage,type UsageTracker} from './usage.ts';
 
 const httpsUrl = z.string().max(2000).url().refine(value => {
   const url = new URL(value);
@@ -28,15 +29,18 @@ const tools = [
     schema: z.object({ ...product, ...revision, plan: z.enum(['free', 'pro', 'grow']), confirm: z.literal(true) }).strict() },
 ] as const;
 
-export function registerAccountTools(server: McpServer, backend: AccountBackend, token: string) {
+export function registerAccountTools(server: McpServer, backend: AccountBackend, token: string, tracker?:UsageTracker) {
   for (const tool of tools) server.registerTool(tool.name, {
     description: tool.description, inputSchema: tool.schema,
     annotations: { readOnlyHint: tool.read, destructiveHint: !tool.read, idempotentHint: true, openWorldHint: false },
   }, async (args: Record<string, unknown>) => {
+    const started=performance.now();
     try {
       const result = await backend.call(token, tool.name, args);
+      recordUsage(tracker,tool.name,true,'success',started);
       return { content: [{ type: 'text' as const, text: JSON.stringify(result) }], structuredContent: result };
     } catch (error) {
+      recordUsage(tracker,tool.name,true,'error',started);
       return { isError: true, content: [{ type: 'text' as const, text: error instanceof AccountError ? error.message : 'Account request failed. Your draft may have changed; read get_my_product before retrying. No success is confirmed.' }] };
     }
   });

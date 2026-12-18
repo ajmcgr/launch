@@ -26,6 +26,7 @@ import AdminBlogTab from '@/components/admin/AdminBlogTab';
 import AdminCategorySponsorsTab from '@/components/admin/AdminCategorySponsorsTab';
 import AdminHomepageSponsorsTab from '@/components/admin/AdminHomepageSponsorsTab';
 import AdminCollectionsTab from '@/components/admin/AdminCollectionsTab';
+import AdminMcpTab from '@/components/admin/AdminMcpTab';
 
 import { format } from 'date-fns';
 import { formatCtr } from '@/lib/adTracking';
@@ -354,12 +355,13 @@ const Admin = () => {
     <div className="min-h-screen">
       <Tabs defaultValue="metrics" className="w-full">
         <div className="container mx-auto px-4 py-4 md:py-6">
-          <div className="flex items-center justify-between">
-            <div className="flex-1" />
+          <div className="flex flex-col items-center gap-4 md:flex-row md:justify-between">
+            <div className="hidden md:block md:flex-1" />
             <h1 className="text-4xl font-bold">Admin</h1>
-            <div className="flex-1 flex justify-end">
+            <div className="flex w-full justify-center overflow-x-auto md:w-auto md:flex-1 md:justify-end">
               <TabsList>
                 <TabsTrigger value="metrics">Metrics</TabsTrigger>
+                <TabsTrigger value="mcp">MCP</TabsTrigger>
                 <TabsTrigger value="manage">Ops</TabsTrigger>
                 <TabsTrigger value="marketing">Marketing</TabsTrigger>
                 <TabsTrigger value="outreach" onClick={() => navigate('/admin/outreach')}>Outreach</TabsTrigger>
@@ -367,6 +369,8 @@ const Admin = () => {
             </div>
           </div>
         </div>
+
+        <TabsContent value="mcp" className="mt-0"><AdminMcpTab /></TabsContent>
 
         <TabsContent value="metrics" className="mt-0">
           <div className="container mx-auto px-4 py-8 md:py-10">

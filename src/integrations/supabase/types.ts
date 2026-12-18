@@ -1690,6 +1690,10 @@ export type Database = {
       }
     }
     Functions: {
+      admin_mcp_tracker: {
+        Args: { p_days?: number }
+        Returns: Json
+      }
       award_maker_points: {
         Args: { _points: number; _user_id: string }
         Returns: undefined
