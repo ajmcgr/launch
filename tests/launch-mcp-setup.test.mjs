@@ -83,3 +83,17 @@ test('page route and footer link are present; submission access is explicitly se
   assert.match(page, /Submission tools require an explicitly authorized connection/);
   assert.match(page, /This page is the setup guide, not the protocol endpoint/);
 });
+
+test('page introduces submissions without implying anonymous publishing or MCP payments', async () => {
+  const page = await readFile(new URL('../src/pages/Mcp.tsx', import.meta.url), 'utf8');
+  assert.match(page, /<title>Launch MCP: Discover Products and Submit Launches<\/title>/);
+  assert.match(page, /og:title" content="Launch MCP: Discover Products and Submit Launches"/);
+  assert.match(page, /og:description" content="[^"\n]*submit free launches/);
+  assert.match(page, /Discover products\. Submit your launch\./);
+  assert.match(page, /Discover products, create drafts, and submit launches from your AI workspace\./);
+  assert.match(page, /Public discovery needs no account\. Sign in and authorize a submission connection/);
+  assert.match(page, /confirm before submitting a free launch/);
+  assert.match(page, /Pro\/Grow purchases continue through Launch's browser checkout/);
+  assert.match(page, /Connect for public discovery/);
+  assert.match(page, /For public discovery, select no authentication/);
+});

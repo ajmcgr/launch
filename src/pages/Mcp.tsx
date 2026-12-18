@@ -61,11 +61,11 @@ export default function Mcp() {
 
   return <>
     <Helmet>
-      <title>Launch MCP: Connect Launch to Your AI Workspace</title>
-      <meta name="description" content="Connect to the public Launch MCP server. Search products, explore launches, rankings, makers and collections from a compatible AI client. No API key required." />
+      <title>Launch MCP: Discover Products and Submit Launches</title>
+      <meta name="description" content="Discover products, create drafts and submit launches from your AI workspace. Browse without an account; connect your Launch account to manage drafts and submit free launches." />
       <link rel="canonical" href={LAUNCH_MCP_PAGE} />
-      <meta property="og:title" content="Launch MCP: Connect Launch to Your AI Workspace" />
-      <meta property="og:description" content="Discover products, makers and launch trends with nine read-only MCP tools. Copy the server URL and connect your AI client." />
+      <meta property="og:title" content="Launch MCP: Discover Products and Submit Launches" />
+      <meta property="og:description" content="Explore Launch without an account. Connect your Launch account to create and edit drafts and submit free launches. Pro/Grow purchases continue through Launch's browser checkout." />
       <meta property="og:url" content={LAUNCH_MCP_PAGE} />
       <meta property="og:type" content="website" />
       <meta property="og:image" content="https://trylaunch.ai/social-card.png?v=6" />
@@ -81,9 +81,12 @@ export default function Mcp() {
             <Badge variant="outline">Public discovery</Badge>
             <Badge variant="outline">Opt-in submissions</Badge>
           </div>
-          <h1 className="max-w-3xl text-4xl font-bold tracking-tight md:text-5xl">Launch, in your AI workspace.</h1>
+          <h1 className="max-w-3xl text-4xl font-bold tracking-tight md:text-5xl">Discover products. Submit your launch.</h1>
           <p className="mt-5 max-w-2xl text-lg leading-8 text-muted-foreground">
-            Search products, meet makers and explore what people are shipping. Connect your MCP-compatible AI client directly to Launch's public catalog.
+            Discover products, create drafts, and submit launches from your AI workspace.
+          </p>
+          <p className="mt-3 max-w-2xl text-sm leading-7 text-muted-foreground">
+            Public discovery needs no account. Sign in and authorize a submission connection to create and edit your drafts, then confirm before submitting a free launch. Pro/Grow purchases continue through Launch's browser checkout.
           </p>
 
           <Card className="mt-8 border-primary/20">
@@ -108,11 +111,11 @@ export default function Mcp() {
 
       <div className="container mx-auto max-w-4xl space-y-12 px-4 py-12 md:py-16">
         <section aria-labelledby="mcp-connect-heading">
-          <h2 id="mcp-connect-heading" className="text-2xl font-bold tracking-tight">Connect in a minute</h2>
+          <h2 id="mcp-connect-heading" className="text-2xl font-bold tracking-tight">Connect for public discovery</h2>
           <ol className="mt-5 list-decimal space-y-3 pl-5 leading-7 text-muted-foreground">
             <li>Open your AI client's MCP or custom connector settings.</li>
             <li>Add a remote server named <strong className="text-foreground">Launch</strong>, paste the server URL, and choose Streamable HTTP if asked.</li>
-            <li>Select no authentication, connect, and try a prompt below. No Launch sign-in or secret is needed.</li>
+            <li>For public discovery, select no authentication, connect, and try a prompt below. To create drafts or submit launches, authorize a submission connection in the section below.</li>
           </ol>
           <p className="mt-4 text-sm text-muted-foreground">Remote MCP support and configuration vary by client and plan.</p>
 
