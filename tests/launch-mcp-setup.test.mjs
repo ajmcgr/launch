@@ -14,6 +14,7 @@ test('setup instructions use the real endpoint and match the deployed tool regis
   const server = await readFile(new URL('../supabase/functions/mcp/server.ts', import.meta.url), 'utf8');
   const names = [...server.matchAll(/\{ name: '([^']+)'\s*, description:/g)].map(match => match[1]);
   assert.deepEqual(LAUNCH_MCP_TOOLS.map(tool => tool.name), names);
+  assert.equal(LAUNCH_MCP_ENDPOINT, 'https://mcp.trylaunch.ai/functions/v1/mcp');
   assert.equal(JSON.parse(LAUNCH_MCP_CONFIG).mcpServers.launch.url, LAUNCH_MCP_ENDPOINT);
   assert(LAUNCH_MCP_COMMAND.endsWith(LAUNCH_MCP_ENDPOINT));
   assert.notEqual(LAUNCH_MCP_ENDPOINT, LAUNCH_MCP_PAGE);

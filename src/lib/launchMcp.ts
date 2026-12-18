@@ -1,4 +1,4 @@
-export const LAUNCH_MCP_ENDPOINT = 'https://gzpypxgdkxdynovploxn.supabase.co/functions/v1/mcp';
+export const LAUNCH_MCP_ENDPOINT = 'https://mcp.trylaunch.ai/functions/v1/mcp';
 export const LAUNCH_MCP_PAGE = 'https://trylaunch.ai/mcp';
 
 export const LAUNCH_MCP_TOOLS = [

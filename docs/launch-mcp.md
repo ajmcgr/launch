@@ -4,15 +4,16 @@ Setup page: `https://trylaunch.ai/mcp`.
 This is the human-readable guide and signed-in connection manager, not a protocol
 endpoint. The header links to this page on desktop and mobile.
 
-Active endpoint: `https://gzpypxgdkxdynovploxn.supabase.co/functions/v1/mcp`
+Active endpoint: `https://mcp.trylaunch.ai/functions/v1/mcp`
 
-The custom domain `mcp.trylaunch.ai` is registered and its DNS CNAME and TXT
-verification records are visible. Certificate validation and activation are
-pending. Do not advertise the branded endpoint until activation is verified.
-Activation changes Supabase's advertised OAuth callback: add
-`https://mcp.trylaunch.ai/auth/v1/callback` to Google's allowed redirects and
-coordinate GitHub's callback change before activation. The default project URL
-remains available. Do not change Launch's main Supabase client URL for this beta.
+The custom domain was activated on December 18, 2026 after certificate validation
+completed. Both Google and GitHub retain the original callback and have
+`https://mcp.trylaunch.ai/auth/v1/callback` registered. Supabase now advertises
+that branded callback for OAuth. Public MCP requests through the branded domain
+return HTTP 200 and all nine public tools. The original project endpoint remains
+available for existing clients:
+`https://gzpypxgdkxdynovploxn.supabase.co/functions/v1/mcp`.
+Launch's main Supabase client URL and existing authentication methods are unchanged.
 
 ## Public discovery: nine tools
 
@@ -134,3 +135,12 @@ The disposable identity, draft/product, order and connection were removed and
 verified absent. No customer product or purchase was changed. Full third-party
 client UI connection and Google/GitHub interactive sign-in are not claimed by
 these protocol checks.
+
+## Branded-domain verification: December 18, 2026
+
+The branded endpoint passed live public discovery and authenticated checks using
+a disposable account: normal Launch session creation, scoped connection issuance,
+14-tool discovery, an empty owned-product read and immediate revocation. The
+account and connection were removed; no products were created or changed.
+Google/GitHub authorization requests return their provider redirects with the
+registered branded callback. Interactive OAuth consent/sign-in was not exercised.
