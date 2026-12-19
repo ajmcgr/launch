@@ -2,7 +2,7 @@ import TaxonomyPicker from '@/components/TaxonomyPicker';
 import RocketProOption from '@/components/RocketProOption';
 import { buyRocketPro } from '@/lib/rocketAcceptance';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { X, CalendarIcon, Plus, Zap } from 'lucide-react';
+import { X, CalendarIcon, Check, Copy, Plus, Zap } from 'lucide-react';
 import { LanguageSelector } from '@/components/LanguageSelector';
 import { FirstCommentModal } from '@/components/FirstCommentModal';
 import VerifyRevenueModal from '@/components/VerifyRevenueModal';
@@ -32,6 +32,7 @@ import { TrustPhrase } from '@/hooks/use-member-count';
 import { PlatformStats } from '@/components/PlatformStats';
 import { captureCampaignFromSearch, getCampaignIntent, clearCampaignIntent, trackCampaignEvent } from '@/lib/campaign';
 import { getFunnelAttribution, trackFunnelEvent } from '@/lib/funnelTracking';
+import { LAUNCH_MCP_ENDPOINT } from '@/lib/launchMcp';
 
 const PST_TIMEZONE = 'America/Los_Angeles';
 
@@ -73,6 +74,7 @@ const Submit = () => {
   const [submittedProductName, setSubmittedProductName] = useState<string>('');
   const [submittedLaunchDate, setSubmittedLaunchDate] = useState<string | null>(null);
   const [submittedPlan, setSubmittedPlan] = useState<string | null>(null);
+  const [mcpUrlCopied, setMcpUrlCopied] = useState(false);
   const hasTrackedSubmissionStart = useRef(false);
 
   // Persist campaign attribution (e.g. ?campaign=vibecodedit) for this session.
@@ -1625,13 +1627,45 @@ const Submit = () => {
       <div className="container mx-auto px-4 max-w-3xl">
         <div className="mb-8">
           <h1 className="text-4xl font-bold mb-2">
-            {isRescheduling ? 'Reschedule Launch' : 'Submit'}
+            {isRescheduling ? 'Reschedule Launch' : 'Submit my product'}
           </h1>
           <p className="text-muted-foreground mb-1">
             {isRescheduling ? 'Pick a new launch date.' : 'Launch your thing to thousands of vibe coders.'}
           </p>
           
         </div>
+
+        {!isRescheduling && step === 1 && (
+          <section className="mb-8 max-w-xl" aria-labelledby="submit-mcp-heading">
+            <h2 id="submit-mcp-heading" className="text-lg font-semibold">Launch MCP</h2>
+            <div className="mt-3 flex min-w-0 items-center gap-3 rounded-lg border bg-background px-4 py-3 shadow-sm">
+              <code className="min-w-0 flex-1 select-all break-all text-sm leading-6">{LAUNCH_MCP_ENDPOINT}</code>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-9 w-9 shrink-0"
+                aria-label={mcpUrlCopied ? 'Server URL copied' : 'Copy MCP server URL'}
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(LAUNCH_MCP_ENDPOINT);
+                    setMcpUrlCopied(true);
+                  } catch {
+                    setMcpUrlCopied(false);
+                    toast.error('Could not copy. Select the server URL and copy it manually.');
+                  }
+                }}
+              >
+                {mcpUrlCopied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
+              </Button>
+              <span role="status" className="sr-only">{mcpUrlCopied ? 'Server URL copied to clipboard.' : ''}</span>
+            </div>
+            <p className="mt-3 text-sm leading-6 text-muted-foreground">
+              Launch from your AI assistant.{' '}
+              <Link to="/mcp" className="font-semibold underline underline-offset-4">How to set it up</Link>
+            </p>
+          </section>
+        )}
 
         {/* Only show step indicator when not rescheduling */}
         {!isRescheduling && (

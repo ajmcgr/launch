@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check, Copy, Loader2, Plug, ShieldCheck } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import McpConnections from '@/components/McpConnections';
@@ -74,13 +73,7 @@ export default function Mcp() {
 
     <article className="bg-background text-foreground">
       <section className="relative overflow-hidden border-b">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,hsl(var(--primary)/0.10),transparent_60%)]" />
         <div className="container relative mx-auto max-w-4xl px-4 py-12 md:py-20">
-          <div className="mb-6 flex flex-wrap items-center gap-2">
-            <Badge variant="secondary">MCP beta</Badge>
-            <Badge variant="outline">Public discovery</Badge>
-            <Badge variant="outline">Opt-in submissions</Badge>
-          </div>
           <h1 className="max-w-3xl text-4xl font-bold tracking-tight md:text-5xl">Launch your product via MCP</h1>
           <p className="mt-5 max-w-2xl text-lg leading-8 text-muted-foreground">
             Discover products, create drafts, and submit launches from your AI workspace.

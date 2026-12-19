@@ -98,3 +98,19 @@ test('page introduces submissions without implying anonymous publishing or MCP p
   assert.match(page, /Connect for public discovery/);
   assert.match(page, /For public discovery, select no authentication/);
 });
+
+test('submission page offers MCP setup on the first step without changing checkout or rescheduling', async () => {
+  const page = await readFile(new URL('../src/pages/Submit.tsx', import.meta.url), 'utf8');
+  assert.match(page, /import \{ LAUNCH_MCP_ENDPOINT \} from '@\/lib\/launchMcp'/);
+  const panel = page.match(/\{!isRescheduling && step === 1 && \([\s\S]*?<\/section>\s*\)\}/)?.[0];
+  assert.ok(panel, 'MCP details are limited to the initial submission step');
+  assert.match(panel, /aria-labelledby="submit-mcp-heading"/);
+  assert.match(panel, />Launch MCP<\/h2>/);
+  assert.match(panel, /Launch from your AI assistant/);
+  assert.match(panel, /select-all break-all[^>]*>\{LAUNCH_MCP_ENDPOINT\}/);
+  assert.match(panel, /<Link to="\/mcp"[^>]*>How to set it up<\/Link>/);
+  assert.match(panel, /await navigator\.clipboard\.writeText\(LAUNCH_MCP_ENDPOINT\)/);
+  assert.match(panel, /aria-label=\{mcpUrlCopied \? 'Server URL copied' : 'Copy MCP server URL'\}/);
+  assert.match(panel, /role="status"/);
+  assert.match(panel, /Could not copy\. Select the server URL and copy it manually/);
+});
