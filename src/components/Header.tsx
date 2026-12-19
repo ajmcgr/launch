@@ -126,7 +126,7 @@ export const Header = () => {
 
           
           {/* Right: Actions */}
-          <div className="flex items-center gap-4 ml-2 flex-shrink-0">
+          <div className="flex items-center gap-4 ml-2 md:ml-8 flex-shrink-0">
 
             {/* Desktop User Menu */}
             {user ? (
