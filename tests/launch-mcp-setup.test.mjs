@@ -104,6 +104,7 @@ test('submission page offers MCP setup on the first step without changing checko
   assert.match(page, /import \{ LAUNCH_MCP_ENDPOINT \} from '@\/lib\/launchMcp'/);
   const panel = page.match(/\{!isRescheduling && step === 1 && \([\s\S]*?<\/section>\s*\)\}/)?.[0];
   assert.ok(panel, 'MCP details are limited to the initial submission step');
+  assert.ok(page.indexOf(panel) > page.indexOf('onClick={handleNext}'), 'MCP details follow the Basic Information form and its navigation');
   assert.match(panel, /aria-labelledby="submit-mcp-heading"/);
   assert.match(panel, />Launch MCP<\/h2>/);
   assert.match(panel, /Launch from your AI assistant/);

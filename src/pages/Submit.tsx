@@ -1635,38 +1635,6 @@ const Submit = () => {
           
         </div>
 
-        {!isRescheduling && step === 1 && (
-          <section className="mb-8 max-w-xl" aria-labelledby="submit-mcp-heading">
-            <h2 id="submit-mcp-heading" className="text-lg font-semibold">Launch MCP</h2>
-            <div className="mt-3 flex min-w-0 items-center gap-3 rounded-lg border bg-background px-4 py-3 shadow-sm">
-              <code className="min-w-0 flex-1 select-all break-all text-sm leading-6">{LAUNCH_MCP_ENDPOINT}</code>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="h-9 w-9 shrink-0"
-                aria-label={mcpUrlCopied ? 'Server URL copied' : 'Copy MCP server URL'}
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(LAUNCH_MCP_ENDPOINT);
-                    setMcpUrlCopied(true);
-                  } catch {
-                    setMcpUrlCopied(false);
-                    toast.error('Could not copy. Select the server URL and copy it manually.');
-                  }
-                }}
-              >
-                {mcpUrlCopied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
-              </Button>
-              <span role="status" className="sr-only">{mcpUrlCopied ? 'Server URL copied to clipboard.' : ''}</span>
-            </div>
-            <p className="mt-3 text-sm leading-6 text-muted-foreground">
-              Launch from your AI assistant.{' '}
-              <Link to="/mcp" className="font-semibold underline underline-offset-4">How to set it up</Link>
-            </p>
-          </section>
-        )}
-
         {/* Only show step indicator when not rescheduling */}
         {!isRescheduling && (
           <div className="mb-8">
@@ -2421,6 +2389,38 @@ const Submit = () => {
         </div>
         {step === 5 && formData.plan === 'skip' && !isRescheduling && !hasActivePass && (
           <div className="mt-4 flex justify-end"><RocketProOption onActivate={() => handleSubmit(true)} /></div>
+        )}
+
+        {!isRescheduling && step === 1 && (
+          <section className="mt-8 max-w-xl" aria-labelledby="submit-mcp-heading">
+            <h2 id="submit-mcp-heading" className="text-lg font-semibold">Launch MCP</h2>
+            <div className="mt-3 flex min-w-0 items-center gap-3 rounded-lg border bg-background px-4 py-3 shadow-sm">
+              <code className="min-w-0 flex-1 select-all break-all text-sm leading-6">{LAUNCH_MCP_ENDPOINT}</code>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-9 w-9 shrink-0"
+                aria-label={mcpUrlCopied ? 'Server URL copied' : 'Copy MCP server URL'}
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(LAUNCH_MCP_ENDPOINT);
+                    setMcpUrlCopied(true);
+                  } catch {
+                    setMcpUrlCopied(false);
+                    toast.error('Could not copy. Select the server URL and copy it manually.');
+                  }
+                }}
+              >
+                {mcpUrlCopied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
+              </Button>
+              <span role="status" className="sr-only">{mcpUrlCopied ? 'Server URL copied to clipboard.' : ''}</span>
+            </div>
+            <p className="mt-3 text-sm leading-6 text-muted-foreground">
+              Launch from your AI assistant.{' '}
+              <Link to="/mcp" className="font-semibold underline underline-offset-4">How to set it up</Link>
+            </p>
+          </section>
         )}
       </div>
 
