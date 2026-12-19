@@ -117,9 +117,6 @@ export const Header = () => {
             <Link to="/mcp" className="text-sm font-medium text-nav-text hover:text-primary transition-colors">
               MCP
             </Link>
-            <a href="https://newsletter.trylaunch.ai/" target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-nav-text hover:text-primary transition-colors">
-              Newsletter
-            </a>
             <Link to="/pricing" className="text-sm font-medium text-nav-text hover:text-primary transition-colors">
               Pricing
             </Link>
@@ -250,15 +247,6 @@ export const Header = () => {
                   >
                     MCP
                   </Link>
-                  <a 
-                    href="https://newsletter.trylaunch.ai/" 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="text-lg font-medium text-nav-text hover:text-primary transition-colors"
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    Newsletter
-                  </a>
                   <Link 
                     to="/pricing" 
                     className="text-lg font-medium text-nav-text hover:text-primary transition-colors"
