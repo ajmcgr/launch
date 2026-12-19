@@ -21,7 +21,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { User as SupabaseUser } from '@supabase/supabase-js';
 import logo from '@/assets/logo.png';
 import logoDark from '@/assets/logo-dark.png';
-import vibecodeditIcon from '@/assets/vibecodedit-header-icon.png.asset.json';
 import { NotificationBell } from '@/components/NotificationBell';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { useTheme } from 'next-themes';
@@ -261,16 +260,6 @@ export const Header = () => {
                   >
                     Advertise
                   </Link>
-                  <a
-                    href="https://vibecodedit.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-2 text-lg font-medium text-nav-text hover:text-primary transition-colors"
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    <img src={vibecodeditIcon.url} alt="Vibe Coded It" width={24} height={24} className="h-6 w-6 rounded-full object-contain" />
-                    Vibe Coded It
-                  </a>
                   
                   {user ? (
                     <>
