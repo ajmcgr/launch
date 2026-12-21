@@ -109,7 +109,7 @@ export const Header = () => {
           </div>
 
           {/* Right-aligned navigation */}
-          <nav className="hidden md:flex items-center justify-end gap-6 flex-1">
+          <nav className="hidden md:flex items-center justify-end gap-8 flex-1">
             <Link to="/products" className="text-sm font-medium text-nav-text hover:text-primary transition-colors">
               Products
             </Link>
