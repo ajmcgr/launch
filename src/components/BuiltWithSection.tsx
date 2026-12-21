@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { builtWithPlatforms, type BuiltWithPlatform } from '@/lib/builtWithPlatforms';
+import { orderForDisplay } from '@/lib/displayOrder';
 import { FolderOpen, Eye, Heart } from 'lucide-react';
 
 const sb: any = supabase;
@@ -22,6 +23,8 @@ interface Props {
   headless?: boolean;
   /** Max number of columns at lg breakpoint (default 3). Use 2 in narrower containers (e.g. homepage with sidebar) so card/logo sizing matches the full-width /collections grid. */
   cols?: 2 | 3;
+  /** Randomize card order on each mount (homepage rotation). */
+  shuffle?: boolean;
   title?: string;
   eyebrow?: string;
   subtitle?: string;
@@ -36,6 +39,7 @@ export default function BuiltWithSection({
   limit,
   headless = false,
   cols = 3,
+  shuffle = false,
   title,
   eyebrow,
   subtitle,
@@ -43,7 +47,8 @@ export default function BuiltWithSection({
   const [stats, setStats] = useState<Map<string, CollectionStats>>(new Map());
   const [loaded, setLoaded] = useState(false);
 
-  const platforms = limit ? builtWithPlatforms.slice(0, limit) : builtWithPlatforms;
+  // Fixed for the lifetime of the mount so cards don't jump between renders.
+  const [platforms] = useState(() => orderForDisplay(builtWithPlatforms, { shuffle, limit }));
 
   useEffect(() => {
     let cancelled = false;

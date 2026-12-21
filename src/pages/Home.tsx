@@ -1126,7 +1126,7 @@ const Home = () => {
               {/* Explore By Collection — Built With platform cards */}
               <div className="py-6">
                 <h2 className="text-2xl font-bold mb-8 text-left">Explore By Collections</h2>
-                <BuiltWithSection headless cols={3} />
+                <BuiltWithSection headless cols={3} shuffle />
                 <div className="text-center mt-6">
                   <Link to="/collections">
                     <Button variant="outline" className="border-2 border-muted-foreground/20">View All Collections →</Button>
