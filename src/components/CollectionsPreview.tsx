@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { FolderOpen, Eye, Heart, ChevronDown } from 'lucide-react';
-import { gradientFor } from '@/lib/gradients';
+import { selectHomepageCollections } from '@/lib/displayOrder';
 import CollectionCoverArt from '@/components/CollectionCoverArt';
 import { fetchLatestProductCovers } from '@/lib/collectionCovers';
 import { Button } from '@/components/ui/button';
@@ -27,27 +27,43 @@ interface Props {
   openInNewWindow?: boolean;
   /** Render a "See More Collections" button that reveals another page of results. */
   showMore?: boolean;
+  /** Sample the entire public directory, rather than its top trending rows. */
+  shuffle?: boolean;
 }
 
 /**
  * Compact homepage preview of top trending collections.
  * Card markup mirrors CollectionsDirectory for visual consistency.
  */
-export default function CollectionsPreview({ limit = 6, onCount, openInNewWindow = false, showMore = false }: Props) {
+export default function CollectionsPreview({ limit = 6, onCount, openInNewWindow = false, showMore = false, shuffle = false }: Props) {
   const [items, setItems] = useState<CollectionCard[]>([]);
   const [visible, setVisible] = useState(limit);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [covers, setCovers] = useState<Map<string, string>>(new Map());
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const { data: cols } = await sb
-        .from('user_collections')
-        .select('id, slug, name, description, cover_image_url, view_count, user_id')
-        .eq('is_public', true)
-        .order('view_count', { ascending: false, nullsFirst: false })
-        .limit(showMore ? 1000 : Math.max(limit, 60));
+      setLoading(true);
+      setError(false);
+      const cols: any[] = [];
+      const pageSize = 500;
+      // Paginate before sampling so low-view collections have the same chance.
+      for (let offset = 0; ; offset += pageSize) {
+        let query = sb.from('user_collections')
+          .select('id, slug, name, description, cover_image_url, view_count, user_id')
+          .eq('is_public', true);
+        query = shuffle
+          ? query.order('id').range(offset, offset + pageSize - 1)
+          : query.order('view_count', { ascending: false, nullsFirst: false })
+            .limit(showMore ? 1000 : Math.max(limit, 60));
+        const { data, error } = await query;
+        if (error) throw error;
+        cols.push(...(data ?? []));
+        if (cancelled) return;
+        if (!shuffle || (data?.length ?? 0) < pageSize) break;
+      }
       if (!cols?.length) { if (!cancelled) { setItems([]); setLoading(false); onCount?.(0); } return; }
 
       const ids = cols.map((c: any) => c.id);
@@ -59,11 +75,19 @@ export default function CollectionsPreview({ limit = 6, onCount, openInNewWindow
 
       const fetchIn = async (table: string, select: string, col: string, values: string[]) => {
         const results = await Promise.all(
-          chunk(values, 150).map((batch) =>
-            sb.from(table).select(select).in(col, batch).range(0, 9999)
-          )
+          chunk(values, 150).map(async (batch) => {
+            const rows: any[] = [];
+            for (let offset = 0; ; offset += pageSize) {
+              const { data, error } = await sb.from(table).select(select).in(col, batch)
+                .order('id').range(offset, shuffle ? offset + pageSize - 1 : 9999);
+              if (error) throw error;
+              rows.push(...(data ?? []));
+              if (!shuffle || (data?.length ?? 0) < pageSize) break;
+            }
+            return rows;
+          })
         );
-        return results.flatMap((r: any) => r.data ?? []);
+        return results.flat();
       };
 
       const [itemRows, followRows, users] = await Promise.all([
@@ -71,10 +95,6 @@ export default function CollectionsPreview({ limit = 6, onCount, openInNewWindow
         fetchIn('collection_follows', 'collection_id', 'collection_id', ids),
         fetchIn('users', 'id, username', 'id', userIds as string[]),
       ]);
-
-      fetchLatestProductCovers((itemRows ?? []) as any)
-        .then((m) => { if (!cancelled) setCovers(m); })
-        .catch(() => {});
 
       const itemCounts = new Map<string, number>();
       (itemRows ?? []).forEach((r: any) => itemCounts.set(r.collection_id, (itemCounts.get(r.collection_id) ?? 0) + 1));
@@ -94,17 +114,27 @@ export default function CollectionsPreview({ limit = 6, onCount, openInNewWindow
         creator: userMap.get(c.user_id) ?? null,
       })).filter((c) => c.itemCount > 0);
 
-      enriched.sort((a, b) =>
-        (b.view_count + b.followerCount * 5) - (a.view_count + a.followerCount * 5));
+      const ordered = shuffle
+        ? selectHomepageCollections(enriched, showMore ? enriched.length : limit)
+        : enriched.sort((a, b) =>
+          (b.view_count + b.followerCount * 5) - (a.view_count + a.followerCount * 5));
+      const selected = showMore ? ordered : ordered.slice(0, limit);
+
+      const selectedIds = new Set(selected.map((c) => c.id));
+      fetchLatestProductCovers(itemRows.filter((row: any) => selectedIds.has(row.collection_id)))
+        .then((m) => { if (!cancelled) setCovers(m); })
+        .catch(() => {});
 
       if (!cancelled) {
-        setItems(showMore ? enriched : enriched.slice(0, limit));
+        setItems(selected);
         setLoading(false);
         onCount?.(showMore ? enriched.length : Math.min(enriched.length, limit));
       }
-    })();
+    })().catch(() => {
+      if (!cancelled) { setError(true); setLoading(false); }
+    });
     return () => { cancelled = true; };
-  }, [limit, showMore]);
+  }, [limit, showMore, shuffle]);
 
   if (loading) {
     return (
@@ -122,6 +152,7 @@ export default function CollectionsPreview({ limit = 6, onCount, openInNewWindow
     );
   }
 
+  if (error) return <p className="text-muted-foreground">Collections couldn’t load. Please refresh to try again.</p>;
   if (!items.length) return null;
 
   const wrapperClass = "group flex flex-col rounded-xl overflow-hidden border bg-card hover:shadow-md transition-all";
@@ -150,7 +181,7 @@ export default function CollectionsPreview({ limit = 6, onCount, openInNewWindow
     <>
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
       {shown.map((c) => (
-        <CardWrapper c={c}>
+        <CardWrapper key={c.id} c={c}>
           <div className="aspect-[3/1.6] overflow-hidden">
             <CollectionCoverArt
               slug={c.slug}

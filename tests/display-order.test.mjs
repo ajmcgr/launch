@@ -20,7 +20,7 @@ async function loadModule(file, stubs = {}) {
   return context.exports;
 }
 
-const { orderForDisplay } = await loadModule('../src/lib/displayOrder.ts');
+const { orderForDisplay, selectHomepageCollections } = await loadModule('../src/lib/displayOrder.ts');
 
 const platforms = ['lovable', 'cursor', 'bolt', 'replit', 'claude-code', 'codex', 'google-ai-studio', 'base44', 'clonk', 'rork', 'v0']
   .map((slug) => ({ slug }));
@@ -53,4 +53,27 @@ test('the source array is never mutated', () => {
   const before = platforms.map((p) => p.slug).join(',');
   orderForDisplay(platforms, { shuffle: true });
   assert.equal(platforms.map((p) => p.slug).join(','), before);
+});
+
+test('homepage rotation includes community and Built With collections from the full pool', () => {
+  const collections = [
+    { slug: 'built-with-lovable', itemCount: 2 },
+    ...Array.from({ length: 80 }, (_, i) => ({ slug: `community-${i}`, itemCount: 1 })),
+    { slug: 'empty-collection', itemCount: 0 },
+  ];
+  const result = selectHomepageCollections(collections, 100);
+  assert.equal(result.length, 81);
+  assert.ok(result.some((c) => c.slug === 'built-with-lovable'));
+  assert.ok(result.some((c) => c.slug === 'community-79'));
+  assert.ok(!result.some((c) => c.slug === 'empty-collection'));
+});
+
+test('homepage selection stays bounded and unique and changes between visits', () => {
+  const collections = Array.from({ length: 80 }, (_, i) => ({ slug: `community-${i}`, itemCount: 1 }));
+  const selections = Array.from({ length: 10 }, () => selectHomepageCollections(collections, 12));
+  selections.forEach((selection) => {
+    assert.equal(selection.length, 12);
+    assert.equal(new Set(selection.map((c) => c.slug)).size, 12);
+  });
+  assert.ok(new Set(selections.map((s) => s.map((c) => c.slug).join(','))).size > 1);
 });

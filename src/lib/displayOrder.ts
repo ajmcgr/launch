@@ -13,6 +13,11 @@ export function orderForDisplay<T>(
   return limit ? ordered.slice(0, limit) : ordered;
 }
 
+/** Match directory eligibility before sampling across all collection types. */
+export function selectHomepageCollections<T extends { itemCount: number }>(items: T[], limit: number): T[] {
+  return orderForDisplay(items.filter((item) => item.itemCount > 0), { shuffle: true, limit });
+}
+
 /** Fisher-Yates over a copy, so every permutation is equally likely. */
 function shuffleArray<T>(items: T[]): T[] {
   const shuffled = [...items];
